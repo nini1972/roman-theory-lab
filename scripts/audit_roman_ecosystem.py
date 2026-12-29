@@ -341,6 +341,115 @@ def audit_world_c() -> Dict[str, Any]:
     }
 
 
+def evaluate_todo_readiness(s3: Dict[str, Any], ag: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Evaluate readiness of the remaining Roman integration milestones."""
+    parent = _repo_root().parent
+    items: List[Dict[str, Any]] = []
+
+    # 1. Graduate Roman colony_lib benchmarks & COLONY_LIB_API.md to evolution_sandbox (World A)
+    ev_dir = _resolve_candidate("EVOLUTION_SANDBOX_PATH", [parent / "evolution_sandbox"])
+    world_a_synced = False
+    if ev_dir:
+        ev_api = ev_dir / "instances" / "shared_space" / "COLONY_LIB_API.md"
+        if ev_api.is_file():
+            world_a_synced = "roman_cosmic_web" in ev_api.read_text(encoding="utf-8", errors="ignore")
+
+    tracked_nodes = ag.get("tracked_nodes") or []
+    canon_nodes = [n["id"] for n in tracked_nodes if str(n.get("status", "")).upper() == "CANON_VERIFIED"]
+    treaties = ag.get("outbox_roman_treaties") or []
+    best_quorum_label = "no Roman nodes yet"
+    if tracked_nodes:
+        ranked = sorted(tracked_nodes, key=lambda n: len(n.get("endorse_families") or []), reverse=True)
+        top = ranked[0]
+        best_quorum_label = f"{top['id']} endorse quorum {len(top.get('endorse_families') or [])}/2 ({', '.join(top.get('endorse_families') or []) or 'none'})"
+
+    if world_a_synced:
+        items.append({
+            "id": "WORLD_A_GRADUATION",
+            "title": "Graduate Roman benchmarks & COLONY_LIB_API.md to evolution_sandbox (World A)",
+            "status": "DONE",
+            "detail": "roman_cosmic_web already present in World A COLONY_LIB_API.md.",
+            "action": "",
+        })
+    elif canon_nodes or treaties:
+        items.append({
+            "id": "WORLD_A_GRADUATION",
+            "title": "Graduate Roman benchmarks & COLONY_LIB_API.md to evolution_sandbox (World A)",
+            "status": "READY_TO_IMPLEMENT",
+            "detail": f"Canon nodes: {', '.join(canon_nodes) or 'none'}; treaties: {', '.join(treaties) or 'none'}.",
+            "action": "Notify user in Items Needing Approval: Roman node ratified CANON_VERIFIED in Agora — ready to sync Roman COLONY_LIB_API.md and dossiers into evolution_sandbox (World A).",
+        })
+    else:
+        items.append({
+            "id": "WORLD_A_GRADUATION",
+            "title": "Graduate Roman benchmarks & COLONY_LIB_API.md to evolution_sandbox (World A)",
+            "status": "WAITING",
+            "detail": f"Awaiting first CANON_VERIFIED Roman node / treaty in Agora ({best_quorum_label}).",
+            "action": "",
+        })
+
+    # Check resonance_campaigns.py for RC-3 / RC-4 implementation markers
+    rc_file = _repo_root() / "src" / "roman_theory_lab" / "resonance_campaigns.py"
+    rc_text = rc_file.read_text(encoding="utf-8", errors="ignore") if rc_file.is_file() else ""
+    new_2027 = s3.get("new_2027_science_programs") or []
+    sci_ops_open = datetime.now(timezone.utc) >= datetime(2027, 1, 2, tzinfo=timezone.utc)
+
+    # 2. Campaign RC-3: Holographic Acceleration Scale a_0 ≈ cH_0/6 (HLWAS Weak Lensing Shear)
+    if "run_campaign_rc3" in rc_text:
+        items.append({
+            "id": "CAMPAIGN_RC3",
+            "title": "Campaign RC-3: Holographic Acceleration Scale a0 ≈ cH0/6 (HLWAS Weak Lensing)",
+            "status": "DONE",
+            "detail": "run_campaign_rc3 found in resonance_campaigns.py.",
+            "action": "",
+        })
+    elif new_2027 or sci_ops_open:
+        reason = f"new S3 programs: {', '.join(new_2027)}" if new_2027 else "2027-01-02 UTC science operations date reached"
+        items.append({
+            "id": "CAMPAIGN_RC3",
+            "title": "Campaign RC-3: Holographic Acceleration Scale a0 ≈ cH0/6 (HLWAS Weak Lensing)",
+            "status": "READY_TO_IMPLEMENT",
+            "detail": f"Trigger active ({reason}).",
+            "action": "Notify user in Items Needing Approval: 2027 Roman Science Operations window open / new S3 programs detected — ready to implement Campaign RC-3 (HLWAS weak-lensing tangential shear).",
+        })
+    else:
+        items.append({
+            "id": "CAMPAIGN_RC3",
+            "title": "Campaign RC-3: Holographic Acceleration Scale a0 ≈ cH0/6 (HLWAS Weak Lensing)",
+            "status": "WAITING",
+            "detail": "Awaiting 2027-01-01 NASA Roman science operations / new S3 HLWAS shear releases (OpenUniverse2024 mock pipeline available earlier on request).",
+            "action": "",
+        })
+
+    # 3. Campaign RC-4: PBH / Dark Matter & High-z Halo Assembly (GBTDS + HLWAS Deep Near-IR)
+    if "run_campaign_rc4" in rc_text:
+        items.append({
+            "id": "CAMPAIGN_RC4",
+            "title": "Campaign RC-4: PBH / Dark Matter & High-z Halo Assembly (GBTDS + HLWAS Deep Near-IR)",
+            "status": "DONE",
+            "detail": "run_campaign_rc4 found in resonance_campaigns.py.",
+            "action": "",
+        })
+    elif new_2027:
+        items.append({
+            "id": "CAMPAIGN_RC4",
+            "title": "Campaign RC-4: PBH / Dark Matter & High-z Halo Assembly (GBTDS + HLWAS Deep Near-IR)",
+            "status": "READY_TO_IMPLEMENT",
+            "detail": f"New 2027 S3 programs detected: {', '.join(new_2027)}.",
+            "action": "Notify user in Items Needing Approval: New 2027 Roman S3 programs detected — ready to inspect GBTDS/HLWAS tiles and implement Campaign RC-4.",
+        })
+    else:
+        items.append({
+            "id": "CAMPAIGN_RC4",
+            "title": "Campaign RC-4: PBH / Dark Matter & High-z Halo Assembly (GBTDS + HLWAS Deep Near-IR)",
+            "status": "WAITING",
+            "detail": "Awaiting first 2027 GBTDS / deep HLWAS program directories beyond the 53 commissioning baseline on s3://stpubdata/roman/public/.",
+            "action": "",
+        })
+
+    return items
+
+
 def render_markdown(report: Dict[str, Any]) -> str:
     s3 = report["s3_archive"]
     ag = report["synthetic_agora"]
@@ -418,6 +527,19 @@ def render_markdown(report: Dict[str, Any]) -> str:
         lines.append(f"- **Alpha-complex smoke test:** `{wc['alpha_complex_smoke']}`")
         lines.append(f"- **Arcsec scale-guard test:** `{wc['arcsec_guard_smoke']}`")
 
+    todos = report.get("todo_readiness") or []
+    if todos:
+        lines.extend(["", "### 5. Next To-Do Milestone Readiness & Action Triggers"])
+        ready_items = [t for t in todos if t.get("status") == "READY_TO_IMPLEMENT"]
+        for t in ready_items:
+            lines.append(f"> **[ACTION TRIGGER — ADD TO ITEMS NEEDING APPROVAL]** `{t['id']}` — {t['action']}")
+        if ready_items:
+            lines.append("")
+        lines.append("| Milestone | Status | Details |")
+        lines.append("|---|---|---|")
+        for t in todos:
+            lines.append(f"| `{t['id']}` — {t['title']} | `{t['status']}` | {t['detail'].replace('|', '/')} |")
+
     lines.append("")
     return "\n".join(lines)
 
@@ -429,12 +551,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--output", type=str, default="", help="Optional file path to write report.")
     args = parser.parse_args(argv)
 
+    s3_res = audit_s3_archive(skip_s3=args.skip_s3)
+    ag_res = audit_synthetic_agora()
+    uk_res = audit_univers_knowledge()
+    wc_res = audit_world_c()
     report = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "s3_archive": audit_s3_archive(skip_s3=args.skip_s3),
-        "synthetic_agora": audit_synthetic_agora(),
-        "univers_knowledge": audit_univers_knowledge(),
-        "world_c": audit_world_c(),
+        "s3_archive": s3_res,
+        "synthetic_agora": ag_res,
+        "univers_knowledge": uk_res,
+        "world_c": wc_res,
+        "todo_readiness": evaluate_todo_readiness(s3_res, ag_res),
     }
 
     text = json.dumps(report, indent=2) if args.json else render_markdown(report)
