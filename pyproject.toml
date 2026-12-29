@@ -7,7 +7,7 @@ name = "roman-theory-lab"
 version = "0.1.0"
 description = "Standalone NASA Nancy Grace Roman Space Telescope L2/L3/L4 streaming, WCS/masking, and Bayesian model-comparison laboratory."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "roman_datamodels>=1.2.0",
     "asdf>=6.0.0",
