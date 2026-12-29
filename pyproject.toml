@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roman-theory-lab"
+version = "0.1.0"
+description = "Standalone NASA Nancy Grace Roman Space Telescope L2/L3/L4 streaming, WCS/masking, and Bayesian model-comparison laboratory."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "roman_datamodels>=1.2.0",
+    "asdf>=6.0.0",
+    "astropy>=8.0.0",
+    "gwcs>=1.0.4",
+    "lz4>=4.4.5",
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "pyarrow>=18.0",
+    "pandas>=2.2",
+    "PyYAML>=6.0",
+    "requests>=2.31",
+    "matplotlib>=3.9",
+]
+
+[project.scripts]
+roman-lab = "roman_theory_lab.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

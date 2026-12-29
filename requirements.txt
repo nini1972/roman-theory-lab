@@ -1,0 +1,13 @@
+roman_datamodels==1.2.0
+rad==1.2.1
+asdf==6.0.0
+astropy==8.0.3
+gwcs==1.0.4
+lz4==4.4.5
+numpy==2.5.2
+scipy==1.17.1
+pyarrow==23.0.1
+PyYAML==6.0.3
+requests>=2.31
+matplotlib>=3.9
+pandas>=2.2
