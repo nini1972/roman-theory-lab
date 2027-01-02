@@ -10,9 +10,13 @@ import pytest
 
 from roman_theory_lab.dossier_exporter import export_rc_campaigns_dossier
 from roman_theory_lab.resonance_campaigns import (
+    A0_HOLO_M_S2,
     evaluate_nonphantom_wedge_tournament,
+    holographic_excess_surface_density_msun_pc2,
+    nfw_excess_surface_density_msun_pc2,
     run_campaign_rc1_cosmic_neural_homology,
     run_campaign_rc2_informational_stress_energy,
+    run_campaign_rc3_holographic_weak_lensing,
 )
 
 
@@ -63,6 +67,64 @@ def test_rc_dossier_citation_audit_and_size(tmp_path) -> None:
     assert "### Conventions & Symbol Table" in md
     assert "| Symbol | Meaning | Dimension |" in md
     assert "[GENERAL]" in md and "[MODEL-DEPENDENT:" in md
+
+    uk_src = os.environ.get("UNIVERS_KNOWLEDGE_PATH") or os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "univers-knowledge")
+    )
+    if not os.path.isdir(uk_src):
+        pytest.skip("Sibling univers-knowledge repo not present")
+    if uk_src not in sys.path:
+        sys.path.insert(0, uk_src)
+    from src.tools.scientific_literature_tools import CitationAuditTool
+
+    report = CitationAuditTool()._run(md)
+    assert "CITATION AUDIT PASSED" in report, f"CitationAuditTool failed:\n{report}"
+
+
+def test_rc3_nfw_and_holographic_profiles_and_offline_tournament(tmp_path) -> None:
+    assert abs(A0_HOLO_M_S2 - 1.0907e-10) / 1.0907e-10 < 1e-3
+
+    # Continuity of Wright & Brainerd NFW DeltaSigma across x = R/r_s = 1
+    m200 = 1.0e12
+    z_l = 0.35
+    h = 67.36 / 100.0
+    hz = 67.36 * np.sqrt(0.3153 * (1.0 + z_l) ** 3 + (1.0 - 0.3153))
+    rho_crit = (3.0 * hz * hz) / (8.0 * np.pi * 4.300917270e-9)
+    r200 = (3.0 * m200 / (4.0 * np.pi * 200.0 * rho_crit)) ** (1.0 / 3.0)
+    c200 = 10.0 ** (0.905 - 0.101 * np.log10(m200 / (1.0e12 / h)) - 0.52 * np.log10(1.0 + z_l))
+    r_s = r200 / c200
+    vals = nfw_excess_surface_density_msun_pc2(np.array([0.9999 * r_s, r_s, 1.0001 * r_s]), m200, z_l, c200=c200)
+    assert np.all(np.isfinite(vals))
+    assert np.max(np.abs(vals - vals[1])) / vals[1] < 1e-3
+
+    # Exact 1/R outer scaling for holographic DeltaSigma (zero baryonic point-mass contribution at large R)
+    m_star = 8.0e10
+    d1 = float(holographic_excess_surface_density_msun_pc2(1.0, m_star))
+    d2 = float(holographic_excess_surface_density_msun_pc2(2.0, m_star))
+    b1 = m_star / (np.pi * 1.0e12)
+    b2 = m_star / (np.pi * 4.0e12)
+    assert abs(((d1 - b1) / (d2 - b2)) - 2.0) < 1e-10
+
+    rc3 = run_campaign_rc3_holographic_weak_lensing(use_live_irsa=False, n_perm_commissioning=40, seed=7)
+    ggl = rc3["ou2024_isolated_ggl"]
+    assert np.isfinite(ggl["ln_b_nfw_vs_holo_fixed"])
+    assert rc3["commissioning_hlwas_bmode"]["status"] == "OK"
+    assert len(rc3["roman_2027_hlwas_area_forecasts"]) == 4
+
+    rc1 = run_campaign_rc1_cosmic_neural_homology(n_realizations=4, n_realizations_3d=2, n_steps=20, seed=11)
+    rc2 = run_campaign_rc2_informational_stress_energy(use_live_irsa=False)
+    ev = {
+        "generated_utc": "2027-01-02T09:00:00+00:00",
+        "rc1_cosmic_neural_homology": rc1,
+        "rc2_landauer_dark_energy": rc2,
+        "rc3_holographic_weak_lensing": rc3,
+    }
+    paths = export_rc_campaigns_dossier(ev, output_dir=str(tmp_path), publish_embassy=False)
+    assert os.path.getsize(paths["ledger_path"]) < 50_000
+    with open(paths["dossier_path"], "r", encoding="utf-8") as fh:
+        md = fh.read()
+    assert "N((-1, 0), diag(0.5^2, 1.5^2))" in md
+    assert "CRT-040" in md
 
     uk_src = os.environ.get("UNIVERS_KNOWLEDGE_PATH") or os.path.abspath(
         os.path.join(os.path.dirname(__file__), "..", "..", "univers-knowledge")

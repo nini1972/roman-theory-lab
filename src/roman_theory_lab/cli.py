@@ -27,6 +27,7 @@ from .dossier_exporter import export_embassy_dossier, export_rc_campaigns_dossie
 from .resonance_campaigns import (
     run_campaign_rc1_cosmic_neural_homology,
     run_campaign_rc2_informational_stress_energy,
+    run_campaign_rc3_holographic_weak_lensing,
 )
 from .wcs_and_masking import build_cutout_science_mask
 
@@ -252,12 +253,20 @@ def cmd_run_campaign(args: argparse.Namespace) -> int:
     return 0
 
 
-def _plot_rc_campaigns_diagnostics(rc1: Dict[str, Any], rc2: Dict[str, Any], out_png: str) -> None:
+def _plot_rc_campaigns_diagnostics(
+    rc1: Dict[str, Any],
+    rc2: Dict[str, Any],
+    out_png: str,
+    rc3: Optional[Dict[str, Any]] = None,
+) -> None:
     from matplotlib.patches import Ellipse
 
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     plt.style.use("dark_background")
-    fig, axes = plt.subplots(2, 2, figsize=(14.5, 10.5), dpi=150)
+    if rc3 is not None:
+        fig, axes = plt.subplots(2, 3, figsize=(19.5, 10.5), dpi=150)
+    else:
+        fig, axes = plt.subplots(2, 2, figsize=(14.5, 10.5), dpi=150)
     fig.patch.set_facecolor("#0b0f17")
     for ax in axes.ravel():
         ax.set_facecolor("#111827")
@@ -367,7 +376,56 @@ def _plot_rc_campaigns_diagnostics(rc1: Dict[str, Any], rc2: Dict[str, Any], out
             dy = pad * 0.08 if v >= 0 else -pad * 0.08
             ax.text(b.get_x() + b.get_width() / 2.0, v + dy, f"{v:+.1f}", ha="center", va=va, fontsize=7.5, color="#e5e7eb")
 
-    fig.suptitle("roman-theory-lab — Resonance Cartographer v2: Campaigns RC-1 & RC-2", fontsize=14, fontweight="bold", color="#f9fafb", y=0.985)
+    if rc3 is not None:
+        # Panel 5: RC-3 OpenUniverse2024 isolated-lens DeltaSigma(R)
+        ax = axes[0, 2]
+        ggl = rc3["ou2024_isolated_ggl"]
+        r_m = np.asarray(ggl["r_mpc"], dtype=np.float64)
+        ds_t = np.asarray(ggl["ds_t_msun_pc2"], dtype=np.float64)
+        er_t = np.asarray(ggl["ds_t_err_jk"], dtype=np.float64)
+        ds_x = np.asarray(ggl["ds_x_msun_pc2"], dtype=np.float64)
+        er_x = np.asarray(ggl["ds_x_err_jk"], dtype=np.float64)
+        ax.errorbar(r_m, ds_t, yerr=er_t, fmt="o", color="#fde047", ms=5.5, capsize=3, label="OU2024 DeltaSigma_t (JK)")
+        ax.errorbar(r_m * 1.03, ds_x, yerr=er_x, fmt="s", color="#94a3b8", ms=4.0, alpha=0.8, capsize=2, label=f"B-mode DeltaSigma_x (chi2={ggl['chi2_bmode']:.1f})")
+        ax.plot(r_m, ggl["ds_nfw_best_msun_pc2"], color="#34d399", lw=2.0, label=f"NFW (logM={ggl['best_log10_m200c']:.2f}, chi2={ggl['chi2_nfw_best']:.1f})")
+        ax.plot(r_m, ggl["ds_holo_fixed_msun_pc2"], color="#22d3ee", lw=2.0, ls="--", label=f"Holo a0=cH0/6 (chi2={ggl['chi2_holo_fixed']:.1f})")
+        ax.axhline(0.0, color="#6b7280", lw=0.8, ls=":")
+        ax.set_xscale("log")
+        ax.set_xlabel("Projected Radius R [Mpc]")
+        ax.set_ylabel("DeltaSigma [M_sun / pc^2]")
+        ax.set_title(
+            f"RC-3: Isolated-Lens Weak Lensing ({ggl['n_lenses_isolated']} lenses)\n"
+            f"ln B(NFW/Holo)={ggl['ln_b_nfw_vs_holo_fixed']:+.2f} ({ggl['jeffreys_nfw_vs_holo_fixed']})",
+            fontsize=10.2,
+            color="#e5e7eb",
+        )
+        ax.legend(fontsize=7.6, loc="upper right", framealpha=0.85)
+
+        # Panel 6: RC-3 Roman 2027 HLWAS Area Forecast
+        ax = axes[1, 2]
+        af = rc3["roman_2027_hlwas_area_forecasts"]
+        areas = [f"{int(a['area_deg2'])}" for a in af]
+        exp_b = [a["expected_ln_b_nfw_vs_holo"] for a in af]
+        bars_a = ax.bar(range(len(areas)), exp_b, color="#a78bfa", edgecolor="#1f2937")
+        ax.axhline(5.0, color="#fbbf24", lw=1.0, ls="--", label="Strong threshold (ln B = +5)")
+        ax.set_xticks(range(len(areas)))
+        ax.set_xticklabels([f"{a} deg^2" for a in areas], fontsize=8.5)
+        ax.set_ylabel("Expected ln B(NFW / Holo)")
+        comm = rc3["commissioning_hlwas_bmode"]
+        ax.set_title(
+            f"RC-3: 2027 HLWAS Forecast\n"
+            f"HLWAS-1086 B-mode p_x={comm.get('p_value_x_bmode', float('nan')):.3f}",
+            fontsize=10.2,
+            color="#e5e7eb",
+        )
+        ax.legend(fontsize=7.8, loc="upper left", framealpha=0.85)
+        ax.set_ylim(0.0, max(10.0, max(exp_b) * 1.25))
+        for b, v in zip(bars_a, exp_b):
+            ax.text(b.get_x() + b.get_width() / 2.0, v + max(exp_b) * 0.025, f"{v:+.1f}", ha="center", va="bottom", fontsize=7.8, color="#e5e7eb")
+
+        fig.suptitle("roman-theory-lab — Resonance Cartographer v2: Campaigns RC-1, RC-2 & RC-3", fontsize=14, fontweight="bold", color="#f9fafb", y=0.985)
+    else:
+        fig.suptitle("roman-theory-lab — Resonance Cartographer v2: Campaigns RC-1 & RC-2", fontsize=14, fontweight="bold", color="#f9fafb", y=0.985)
     plt.tight_layout(rect=[0.0, 0.0, 1.0, 0.96])
     fig.savefig(out_png, facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -380,22 +438,25 @@ def cmd_run_rc_campaigns(args: argparse.Namespace) -> int:
     os.makedirs(cutout_dir, exist_ok=True)
     os.makedirs(dossier_dir, exist_ok=True)
 
-    print(f"[1/3] Running Campaign RC-1 (2D n={args.n_realizations}, 3D n={args.n_realizations_3d})...")
+    print(f"[1/4] Running Campaign RC-1 (2D n={args.n_realizations}, 3D n={args.n_realizations_3d})...")
     rc1 = run_campaign_rc1_cosmic_neural_homology(
         n_realizations=args.n_realizations,
         n_realizations_3d=args.n_realizations_3d,
     )
-    print("[2/3] Running Campaign RC-2 (Landauer T_munu^Phi non-phantom wedge tournament)...")
+    print("[2/4] Running Campaign RC-2 (Landauer T_munu^Phi non-phantom wedge tournament)...")
     rc2 = run_campaign_rc2_informational_stress_energy(use_live_irsa=not args.offline)
+    print("[3/4] Running Campaign RC-3 (Holographic a0=cH0/6 weak-lensing DeltaSigma)...")
+    rc3 = run_campaign_rc3_holographic_weak_lensing(use_live_irsa=not args.offline)
 
     evidence = {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "rc1_cosmic_neural_homology": rc1,
         "rc2_landauer_dark_energy": rc2,
+        "rc3_holographic_weak_lensing": rc3,
     }
-    print("[3/3] Rendering RC-1/RC-2 figure & exporting Embassy dossier...")
+    print("[4/4] Rendering RC-1/RC-2/RC-3 figure & exporting Embassy dossier...")
     fig_path = os.path.join(cutout_dir, "roman_rc1_rc2_diagnostics.png")
-    _plot_rc_campaigns_diagnostics(rc1, rc2, fig_path)
+    _plot_rc_campaigns_diagnostics(rc1, rc2, fig_path, rc3=rc3)
     if args.copy_figure:
         os.makedirs(os.path.dirname(os.path.abspath(args.copy_figure)), exist_ok=True)
         shutil.copy2(fig_path, args.copy_figure)

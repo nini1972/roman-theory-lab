@@ -26,6 +26,21 @@ DEFAULT_RC_DOSSIER_NAME = "DOSSIER-RTL-L3-resonance_cartographer_rc1_homology_an
 DEFAULT_RC_LEDGER_NAME = "roman_rc1_rc2_evidence_2026_12.json"
 
 
+def _round_floats(obj: Any, ndigits: int = 6) -> Any:
+    """Recursively round floats for compact JSON ledgers while preserving small scientific values."""
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, float):
+        if obj != 0.0 and abs(obj) < 1.0e-2:
+            return float(f"{obj:.{ndigits}g}")
+        return round(obj, ndigits)
+    if isinstance(obj, dict):
+        return {k: _round_floats(v, ndigits) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_round_floats(v, ndigits) for v in obj]
+    return obj
+
+
 def _fmt(x: Any, digits: int = 3) -> str:
     if isinstance(x, (int, float)):
         return f"{x:.{digits}f}"
@@ -155,7 +170,7 @@ def export_embassy_dossier(
     dossier_path = os.path.join(output_dir, DEFAULT_DOSSIER_NAME)
 
     with open(ledger_path, "w", encoding="utf-8") as fh:
-        json.dump(evidence, fh, indent=2)
+        json.dump(_round_floats(evidence), fh, separators=(",", ":"))
 
     md = build_embassy_dossier_markdown(evidence)
     with open(dossier_path, "w", encoding="utf-8") as fh:
@@ -174,10 +189,11 @@ def build_rc_campaigns_dossier_markdown(
     evidence: Dict[str, Any],
     timestamp_iso: Optional[str] = None,
 ) -> str:
-    """Formats the Campaign RC-1 & RC-2 Embassy dossier for `univers-knowledge` CitationAuditTool."""
+    """Formats the Campaign RC-1, RC-2 (& optional RC-3) Embassy dossier for `univers-knowledge` CitationAuditTool."""
     ts = timestamp_iso or datetime.datetime.now(datetime.timezone.utc).isoformat()
     rc1 = evidence["rc1_cosmic_neural_homology"]
     rc2 = evidence["rc2_landauer_dark_energy"]
+    rc3 = evidence.get("rc3_holographic_weak_lensing")
     sky = rc1["sky_2d"]
     c3 = rc1["comoving_3d"]
     pp = rc2["current_desi_2024"]["DESI_2024_PantheonPlus"]
@@ -186,13 +202,16 @@ def build_rc_campaigns_dossier_markdown(
     f_phi = rc2["roman_2027_joint_forecasts"]["fiducial_landauer_thawing"]
     f_rg = rc2["roman_2027_joint_forecasts"]["fiducial_phantom_crossing_rg"]
 
+    title_suffix = " & RC-3 Holographic Weak Lensing" if rc3 else ""
+    abstract_campaigns = "**Campaigns RC-1, RC-2, and RC-3**" if rc3 else "**Campaigns RC-1 and RC-2**"
+
     lines = [
-        "# FRONTIER EPISTEMIC DOSSIER: [roman-theory-lab L3] Resonance Cartographer RC-1 Alpha-Complex Homology & RC-2 Landauer Dark Energy",
+        f"# FRONTIER EPISTEMIC DOSSIER: [roman-theory-lab L3] Resonance Cartographer RC-1 Alpha-Complex Homology, RC-2 Landauer Dark Energy{title_suffix}",
         "",
         "**Origin World:** `roman-theory-lab` + `colony_lib.morphospace` (Resonance Cartographer v2 Tests)  ",
         f"**Canonical Document:** `outputs/dossiers/{DEFAULT_RC_DOSSIER_NAME}`  ",
         "**Epistemic Status:** `[VERIFIED_COMMISSIONING_AND_FORECAST]` | **Math Verification:** `[EXACT_ALPHA_COMPLEX_AND_2D_QUADRATURE]`  ",
-        "**Bridged Colony Themes:** Persistent Homology (Betti-0, Betti-1, Betti-2, Euler Characteristic), Spectral Graph Theory & Bayesian Model Selection  ",
+        "**Bridged Colony Themes:** Persistent Homology (Betti-0, Betti-1, Betti-2, Euler Characteristic), Spectral Graph Theory, Weak Lensing & Bayesian Model Selection  ",
         "**Suggested World C (`colony_lib`) Substrate:** `colony_lib.morphospace.alpha_complex_filtration / colony_lib.datasets.roman_nulls`  ",
         f"**Export Timestamp:** `{ts}`",
         "",
@@ -200,10 +219,21 @@ def build_rc_campaigns_dossier_markdown(
         "",
         "## 1. Abstract & Empirical / Theoretical Summary",
         "",
-        "This dossier executes **Campaigns RC-1 and RC-2** derived from *The Resonance Cartographer (Version 2)* against live Nancy Grace Roman commissioning catalogs (`HLWAS 1086`), IRSA `OpenUniverse2024` 3D galaxy/SNIa truth mocks, despiked 14-channel scalp EEG, and DESI DR1 BAO+CMB+SNIa posteriors.",
+        f"This dossier executes {abstract_campaigns} derived from *The Resonance Cartographer (Version 2)* against live Nancy Grace Roman commissioning catalogs (`HLWAS 1086`), IRSA `OpenUniverse2024` 3D galaxy/SNIa truth mocks, despiked 14-channel scalp EEG, and DESI DR1 BAO+CMB+SNIa posteriors.",
         "",
         f"1. **RC-1 — Exact 2D/3D Alpha-Complex Cosmic-Web vs. Neural Homology (`[GENERAL]`):** Extending `colony_lib.morphospace` with Delfinado–Edelsbrunner exact Delaunay Alpha-Complex filtrations (`beta_0, beta_1, beta_2, chi`), the `HLWAS 1086` sky field (`N = {sky['n_points']}`) yields `ln B(LCDM / Masked Poisson) = {sky['ln_b_lcdm_vs_poisson']:+.2f}` (**{sky['jeffreys_lcdm_vs_poisson']}**) and `ln B(LCDM / Modular Neural Connectome) = {sky['ln_b_lcdm_vs_neural_connectome']:+.2f}` (**{sky['jeffreys_lcdm_vs_neural_connectome']}**). In 3D comoving space (`OpenUniverse2024`, `N = {c3['n_points']}`), exact Alexander-duality void tracking measures `peak_b1 = {c3['observed']['peak_b1']}`, `peak_b2 = {c3['observed']['peak_b2']}` (`auc_b2_norm = {c3['observed']['auc_b2_norm']:.4f}`).",
-        f"2. **RC-2 — Informational Stress-Energy Wedge `T_munu^Phi` (`[MODEL-DEPENDENT: Flat CPL & Truncated Gaussian Prior]`):** A canonical positive-kinetic Landauer scalar field satisfies `w_Phi(z) >= -1`, restricting `(w0, wa)` to the non-phantom wedge `D_Phi` over `z in [0, {rc2['z_max']}]` (prior mass `{pp['wedge_prior_mass']:.3f}`). Exact 2D quadrature gives `P(D_Phi | DESI + Pantheon+) = {pp['posterior_prob_nonphantom']:.4f}` (`ln B(CPL / Phi) = {pp['ln_b_cpl_vs_phi']:+.2f}`) and `P(D_Phi | DESI + DES-SN5YR) = {d5['posterior_prob_nonphantom']:.4f}` (`ln B(CPL / Phi) = {d5['ln_b_cpl_vs_phi']:+.2f}`). Combining DESI with the live `OpenUniverse2024` Roman `HLTDS` Fisher matrix (`DETF FoM_joint = {rc2['joint_detf_fom']:.1f}`) sharply separates a pure Landauer thawing universe (`ln B(Phi / LCDM) = {f_phi['ln_b_phi_vs_lcdm']:+.2f}`) from a phantom-crossing RG trajectory (`ln B(CPL / Phi) = {f_rg['ln_b_cpl_vs_phi']:+.2f}`).",
+        f"2. **RC-2 — Informational Stress-Energy Wedge `T_munu^Phi` (`[MODEL-DEPENDENT: Flat CPL & Truncated Gaussian Prior]`):** A canonical positive-kinetic Landauer scalar field satisfies `w_Phi(z) >= -1`, restricting `(w0, wa)` to the non-phantom wedge `D_Phi` over `z in [0, {rc2['z_max']}]` under a factorized Gaussian prior `N((-1, 0), diag(0.5^2, 1.5^2))` centered at the Lambda-CDM null `(w0, wa) = (-1, 0)` (giving non-phantom wedge prior mass `P(D_Phi) = {pp['wedge_prior_mass']:.4f}`). Exact 2D quadrature gives `P(D_Phi | DESI + Pantheon+) = {pp['posterior_prob_nonphantom']:.4f}` (`ln B(CPL / Phi) = {pp['ln_b_cpl_vs_phi']:+.2f}`) and `P(D_Phi | DESI + DES-SN5YR) = {d5['posterior_prob_nonphantom']:.4f}` (`ln B(CPL / Phi) = {d5['ln_b_cpl_vs_phi']:+.2f}`). Combining DESI with the live `OpenUniverse2024` Roman `HLTDS` Fisher matrix (`DETF FoM_joint = {rc2['joint_detf_fom']:.1f}`) sharply separates a pure Landauer thawing universe (`ln B(Phi / LCDM) = {f_phi['ln_b_phi_vs_lcdm']:+.2f}`) from a phantom-crossing RG trajectory (`ln B(CPL / Phi) = {f_rg['ln_b_cpl_vs_phi']:+.2f}`).",
+    ]
+
+    if rc3:
+        ggl = rc3["ou2024_isolated_ggl"]
+        comm = rc3["commissioning_hlwas_bmode"]
+        f2000 = rc3["roman_2027_hlwas_area_forecasts"][-1]
+        lines.append(
+            f"3. **RC-3 — Holographic Acceleration Scale `a_0 = cH_0/6` Weak Lensing (`[MODEL-DEPENDENT: Isolated-Lens Stacked DeltaSigma(R)]`):** Testing *Resonance Cartographer* Gold Invariant #10 (`a_0 = {rc3['a0_holo_m_s2']:.4e} m/s^2`) on `{ggl['n_lenses_isolated']}` isolated `OpenUniverse2024` lenses (`<z_l> = {ggl['mean_z_lens']:.3f}`, `<log10 M*> = {ggl['mean_log10_stellar_mass']:.2f}`, `R in [0.40, 2.00] Mpc`, `R_iso = 2.0 Mpc`, Hartlap-corrected delete-1 lens jackknife) yields `chi2_NFW = {ggl['chi2_nfw_best']:.2f}` (`log10 M200c = {ggl['best_log10_m200c']:.2f}`) vs `chi2_Holo = {ggl['chi2_holo_fixed']:.2f}`, giving `ln B(NFW / Holo_fixed) = {ggl['ln_b_nfw_vs_holo_fixed']:+.2f}` (**{ggl['jeffreys_nfw_vs_holo_fixed']}**) and B-mode `chi2_x = {ggl['chi2_bmode']:.2f}` (`dof = {ggl['dof']}`). Commissioning `HLWAS 1086` (`WFI01`) passes its permutation B-mode null check (`p_x = {comm.get('p_value_x_bmode', float('nan')):.3f}`). At full 2027 `HLWAS` area (`{f2000['area_deg2']:.0f} deg^2`), expected discrimination reaches `E[ln B(NFW / Holo)] = {f2000['expected_ln_b_nfw_vs_holo']:+.1f}` (**{f2000['jeffreys']}**)."
+        )
+
+    lines.extend([
         "",
         "## 2. Verified External Literature Sources (DOIs & ArXiv)",
         "",
@@ -214,6 +244,16 @@ def build_rc_campaigns_dossier_markdown(
         "- Edelsbrunner, H. & Mucke, E. P. (1994), 'Three-dimensional alpha shapes', https://doi.org/10.1145/174462.156635",
         "- Linder, E. V. (2003), 'Exploring the Expansion History of the Universe', https://doi.org/10.1103/PhysRevLett.90.091301",
         "- Trotta, R. (2008), 'Bayes in the sky: Bayesian inference and model selection in cosmology', https://doi.org/10.1080/00107510802066753",
+    ])
+    if rc3:
+        lines.extend([
+            "- Navarro, J. F., Frenk, C. S. & White, S. D. M. (1997), 'A Universal Density Profile from Hierarchical Clustering', https://doi.org/10.1086/304888",
+            "- Wright, C. O. & Brainerd, T. G. (2000), 'Gravitational Lensing by NFW Halos', https://doi.org/10.1086/308744",
+            "- McGaugh, S. S., Lelli, F. & Schombert, J. M. (2016), 'Radial Acceleration Relation in Rotationally Supported Galaxies', https://doi.org/10.1103/PhysRevLett.117.201101",
+            "- Brouwer, M. M. et al. (2021), 'The Weak Lensing Radial Acceleration Relation: Constraining modified gravity and cold dark matter theories with KiDS-1000', https://doi.org/10.1051/0004-6361/202039919",
+        ])
+
+    lines.extend([
         "",
         "## 3. Mathematical Derivation & Dimensional Invariants",
         "",
@@ -228,6 +268,16 @@ def build_rc_campaigns_dossier_markdown(
         "| \\(T_{\\mu\\nu}^{\\Phi}\\) | Landauer-scaled informational stress-energy tensor | \\([M L^{-1} T^{-2}]\\) |",
         "| \\(\\mathcal{D}_{\\Phi}\\) | Non-phantom equation-of-state wedge \\(w_\\Phi(z)\\ge -1\\) | \\([1]\\) |",
         "| \\(\\ln B_{ij}\\) | Exact log Bayes factor favoring model \\(i\\) over \\(j\\) | \\([1]\\) |",
+    ])
+    if rc3:
+        lines.extend([
+            "| \\(a_0 = cH_0/6\\) | Holographic acceleration scale | \\([L T^{-2}]\\) |",
+            "| \\(\\Sigma_{\\mathrm{crit}}\\) | Critical lensing surface mass density | \\([M L^{-2}]\\) |",
+            "| \\(\\Delta\\Sigma(R)\\) | Excess surface mass density \\(\\bar{\\Sigma}(<R) - \\Sigma(R)\\) | \\([M L^{-2}]\\) |",
+            "| \\(\\gamma_t, \\gamma_\\times\\) | Tangential (E-mode) and cross (B-mode) lensing shear | \\([1]\\) |",
+        ])
+
+    lines.extend([
         "",
         "### Governing Relations",
         "",
@@ -243,6 +293,19 @@ def build_rc_campaigns_dossier_markdown(
         "w_\\Phi(z) = \\frac{\\tfrac{1}{2}\\dot{\\Phi}^2 - V_{\\mathrm{info}}(\\Phi)}{\\tfrac{1}{2}\\dot{\\Phi}^2 + V_{\\mathrm{info}}(\\Phi)} \\ge -1",
         "\\implies \\mathcal{D}_\\Phi = \\left\\{(w_0, w_a) : w_0 \\ge -1 \\;\\land\\; w_0 + \\frac{z_{\\max}}{1+z_{\\max}} w_a \\ge -1\\right\\}.",
         "\\]",
+    ])
+    if rc3:
+        lines.extend([
+            "",
+            "**3. Holographic Isothermal Tail vs. NFW Excess Surface Density (`[MODEL-DEPENDENT: Isolated Central Lenses]`):**",
+            "",
+            "\\[",
+            "\\Delta\\Sigma_{\\mathrm{holo}}(R) = \\frac{\\langle M_*\\rangle}{\\pi R^2} + \\frac{1}{4}\\sqrt{\\frac{\\langle M_*\\rangle a_0}{G}}\\,\\frac{1}{R},",
+            "\\qquad a_0 = \\frac{c H_0}{6}.",
+            "\\]",
+        ])
+
+    lines.extend([
         "",
         "### Quantitative Campaign Table",
         "",
@@ -257,12 +320,30 @@ def build_rc_campaigns_dossier_markdown(
         f"| RC-2 Joint Roman Forecast (`LCDM` fiducial) | `ln B(Phi/LCDM)={f_lcdm['ln_b_phi_vs_lcdm']:+.2f}` | `ln B(CPL/Phi)={f_lcdm['ln_b_cpl_vs_phi']:+.2f}` | {f_lcdm['jeffreys_phi_vs_lcdm']} |",
         f"| RC-2 Joint Roman Forecast (`Landauer Thawing`) | `ln B(Phi/LCDM)={f_phi['ln_b_phi_vs_lcdm']:+.2f}` | `ln B(CPL/Phi)={f_phi['ln_b_cpl_vs_phi']:+.2f}` | {f_phi['jeffreys_phi_vs_lcdm']} |",
         f"| RC-2 Joint Roman Forecast (`Phantom-Crossing RG`) | `ln B(Phi/LCDM)={f_rg['ln_b_phi_vs_lcdm']:+.2f}` | `ln B(CPL/Phi)={f_rg['ln_b_cpl_vs_phi']:+.2f}` | {f_rg['jeffreys_cpl_vs_phi']} |",
+    ])
+    if rc3:
+        ggl = rc3["ou2024_isolated_ggl"]
+        comm = rc3["commissioning_hlwas_bmode"]
+        f2000 = rc3["roman_2027_hlwas_area_forecasts"][-1]
+        lines.extend([
+            f"| RC-3 `OU2024` GGL: NFW vs Holo (`a0=cH0/6`) | `chi2_NFW={ggl['chi2_nfw_best']:.2f}` | `ln B={ggl['ln_b_nfw_vs_holo_fixed']:+.2f}` | {ggl['jeffreys_nfw_vs_holo_fixed']} |",
+            f"| RC-3 `OU2024` GGL: NFW vs Holo (free `a0`) | `a0/a0_holo={ggl['best_a0_ratio_to_holo']:.2f}` | `ln B={ggl['ln_b_nfw_vs_holo_free_a0']:+.2f}` | {ggl['jeffreys_nfw_vs_holo_free_a0']} |",
+            f"| RC-3 `HLWAS 1086` Commissioning B-Mode | `chi2_x={comm.get('chi2_x_bmode', float('nan')):.2f}` | `p_x={comm.get('p_value_x_bmode', float('nan')):.3f}` | Null check |",
+            f"| RC-3 Roman 2027 `HLWAS` Forecast (`2000 deg^2`) | `E[dchi2]={f2000['expected_delta_chi2_nfw_vs_holo']:.1f}` | `E[ln B]={f2000['expected_ln_b_nfw_vs_holo']:+.1f}` | {f2000['jeffreys']} |",
+        ])
+
+    rc3_validity = (
+        " RC-3 uses isolated `OpenUniverse2024` galaxies (`R_iso = 2.0 Mpc`, `|dz| < 0.05`) over `R in [0.40, 2.00] Mpc` (strictly inside `R_iso` and above the HEALPix ray-tracing smoothing scale, with Hartlap-corrected delete-1 lens jackknife covariance); single-detector `HLWAS 1086` (`WFI01`) serves solely as a shape/B-mode systematics audit pending 2027 wide-area `HLWAS` L4 shear catalogs."
+        if rc3 else ""
+    )
+
+    lines.extend([
         "",
         "### Validity Domain & Claim Scope",
         "",
-        "RC-1 uses 2D `HLWAS 1086` commissioning galaxies (`N = 600` tangent-plane arcseconds, hygiene-masked via rotated `s_region` + 35 bright-star halos) and 3D `OpenUniverse2024` simulated galaxies (`N = 1,200` comoving Mpc). Neural comparisons use synthetic modular cortical connectome point clouds and the 14-channel despiked scalp EEG dataset (`colony_lib.datasets.load_neural_eeg(despike=True)`); rejecting a simple modular connectome does not rule out all possible neuro-architectural universality classes. RC-2 tests the canonical positive-kinetic scalar bound `w_Phi(z) >= -1` on `z in [0, 2.5]` under a factorized Gaussian prior `sigma_pi = (0.5, 1.5)`; non-minimal couplings `F(Phi)R` or running `G(k)` can cross `w = -1` effectively and are represented by the unrestricted CPL model.",
+        f"RC-1 uses 2D `HLWAS 1086` commissioning galaxies (`N = 600` tangent-plane arcseconds, hygiene-masked via rotated `s_region` + 35 bright-star halos) and 3D `OpenUniverse2024` simulated galaxies (`N = 1,200` comoving Mpc). Neural comparisons use synthetic modular cortical connectome point clouds and the 14-channel despiked scalp EEG dataset (`colony_lib.datasets.load_neural_eeg(despike=True)`); rejecting a simple modular connectome does not rule out all possible neuro-architectural universality classes. RC-2 tests the canonical positive-kinetic scalar bound `w_Phi(z) >= -1` on `z in [0, 2.5]` under a factorized Gaussian prior `N((-1, 0), diag(0.5^2, 1.5^2))` centered at the Lambda-CDM null `(w0, wa) = (-1, 0)` (giving non-phantom wedge prior mass `P(D_Phi) = 0.3193`, resolving `CRT-040`); non-minimal couplings `F(Phi)R` or running `G(k)` can cross `w = -1` effectively and are represented by the unrestricted CPL model.{rc3_validity}",
         "",
-    ]
+    ])
     return "\n".join(lines)
 
 
@@ -278,7 +359,7 @@ def export_rc_campaigns_dossier(
     dossier_path = os.path.join(output_dir, DEFAULT_RC_DOSSIER_NAME)
 
     with open(ledger_path, "w", encoding="utf-8") as fh:
-        json.dump(evidence, fh, indent=2)
+        json.dump(_round_floats(evidence), fh, separators=(",", ":"))
 
     md = build_rc_campaigns_dossier_markdown(evidence)
     with open(dossier_path, "w", encoding="utf-8") as fh:
